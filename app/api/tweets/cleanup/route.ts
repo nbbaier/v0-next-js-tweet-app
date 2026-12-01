@@ -1,6 +1,6 @@
 /**
  * API route for cleaning up old tweets
- * GET /api/tweets/cleanup - Removes tweets older than 3 days that have been marked as seen (used by Vercel cron)
+ * GET /api/tweets/cleanup - Removes tweets older than 3 days that have been marked as seen (used by Vercel Schedules)
  * DELETE /api/tweets/cleanup - Removes tweets older than 3 days that have been marked as seen (with auth)
  */
 
@@ -11,7 +11,7 @@ import { cleanupOldTweets, getExpiredTweets } from "@/lib/tweet-cleanup";
 
 /**
  * Validates the request authorization
- * Allows Vercel cron requests (CRON_SECRET) or API secret auth
+ * Allows Vercel schedule requests (CRON_SECRET) or API secret auth
  */
 function isAuthorized(request: NextRequest): boolean {
   const apiSecret = process.env.TWEET_API_SECRET;
@@ -19,7 +19,7 @@ function isAuthorized(request: NextRequest): boolean {
   const authHeader = request.headers.get("x-api-secret");
   const cronAuthHeader = request.headers.get("authorization");
 
-  // Check if it's a Vercel cron request
+  // Check if it's a Vercel schedule request
   if (
     cronSecret &&
     cronAuthHeader &&
@@ -38,7 +38,7 @@ function isAuthorized(request: NextRequest): boolean {
 
 /**
  * GET /api/tweets/cleanup
- * Removes tweets older than 3 days that have been marked as seen (used by Vercel cron)
+ * Removes tweets older than 3 days that have been marked as seen (used by Vercel Schedules)
  * Also shows preview of expired tweets when called with ?preview=true
  */
 export async function GET(request: NextRequest) {
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Validate authorization (allows both Vercel cron and API secret)
+    // Validate authorization (allows both Vercel schedule and API secret)
     if (!isAuthorized(request)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

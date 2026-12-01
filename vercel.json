@@ -1,8 +1,10 @@
 {
-  "crons": [
-    {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "tweet-cleanup": {
+      "schedule": "0 0 * * *",
       "path": "/api/tweets/cleanup",
-      "schedule": "0 0 * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

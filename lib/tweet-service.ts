@@ -16,6 +16,12 @@ import {
 export interface TweetData {
   content?: Tweet; // The actual tweet content from react-tweet
   id: string;
+  /**
+   * True when the tweet exists but isn't publicly readable (e.g. a protected
+   * account), so there is no content to show. Never cached: it is rechecked
+   * on each load in case the tweet becomes public.
+   */
+  restricted?: boolean;
   saved?: boolean; // Whether this tweet is in the saved/pinned list
   seen?: boolean;
   submittedAt?: number; // Unix timestamp (ms) of when the tweet was first added to the feed
@@ -68,24 +74,33 @@ export interface FetchTweetsOptions {
   removeUnavailable?: boolean;
 }
 
+interface FetchedContent {
+  content?: Tweet;
+  restricted?: boolean;
+}
+
 async function fetchTweetContent(
   tweetId: string,
   removeUnavailable: boolean
-): Promise<Tweet | undefined> {
+): Promise<FetchedContent> {
   const result = await fetchTweet(tweetId);
+
+  if (result.restricted) {
+    return { restricted: true };
+  }
 
   if (result.tombstone || result.notFound) {
     if (!removeUnavailable) {
-      return;
+      return {};
     }
     console.error(
       `[TweetService] Tweet ${tweetId} is unavailable; removing it from storage.`
     );
     await removeTweetFromStorage(tweetId);
-    return;
+    return {};
   }
 
-  return result.data ? normalizeTweetContent(result.data) : undefined;
+  return { content: result.data && normalizeTweetContent(result.data) };
 }
 
 /**
@@ -105,7 +120,7 @@ export async function fetchTweetsWithCache(
 
   const updates: Promise<void>[] = [];
   const results: TweetData[] = [];
-  const contentFetches: Promise<Tweet | undefined>[] = [];
+  const contentFetches: Promise<FetchedContent>[] = [];
   const contentFetchIndices: number[] = [];
 
   // Prepare data and identify missing content
@@ -145,8 +160,9 @@ export async function fetchTweetsWithCache(
 
       // Schedule fetch
       contentFetches.push(
-        fetchTweetContent(id, removeUnavailable).catch((e): undefined => {
+        fetchTweetContent(id, removeUnavailable).catch((e): FetchedContent => {
           console.error(`Failed to fetch tweet ${id}`, e);
+          return {};
         })
       );
       contentFetchIndices.push(i);
@@ -158,7 +174,7 @@ export async function fetchTweetsWithCache(
     const fetchedContents = await Promise.all(contentFetches);
 
     for (let i = 0; i < fetchedContents.length; i += 1) {
-      const content = fetchedContents[i];
+      const { content, restricted } = fetchedContents[i];
       const originalIndex = contentFetchIndices[i];
       const tweetData = results[originalIndex];
 
@@ -166,6 +182,8 @@ export async function fetchTweetsWithCache(
         tweetData.content = content;
         // Update cache with new content
         updates.push(setCachedTweet(tweetData.id, tweetData));
+      } else if (restricted) {
+        tweetData.restricted = true;
       }
     }
   }
@@ -175,5 +193,5 @@ export async function fetchTweetsWithCache(
     await Promise.all(updates);
   }
 
-  return results.filter((tweet) => tweet.content);
+  return results.filter((tweet) => tweet.content || tweet.restricted);
 }

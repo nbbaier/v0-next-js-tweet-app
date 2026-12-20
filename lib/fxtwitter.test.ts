@@ -327,11 +327,24 @@ describe("fetchTweet", () => {
     await expect(fetchTweet(TWEET_ID)).resolves.toEqual({ tombstone: true });
   });
 
+  it("reports a private tweet as restricted", async () => {
+    stubFetch(jsonResponse({ code: 401, status: null }, 401));
+    await expect(fetchTweet(TWEET_ID)).resolves.toEqual({ restricted: true });
+
+    stubFetch(
+      jsonResponse(
+        { code: 401, status: { reason: "private", type: "tombstone" } },
+        401
+      )
+    );
+    await expect(fetchTweet(TWEET_ID)).resolves.toEqual({ restricted: true });
+  });
+
   it("throws for a tombstone that may be temporary", async () => {
     stubFetch(
       jsonResponse(
-        { code: 401, status: { reason: "unavailable", type: "tombstone" } },
-        401
+        { code: 500, status: { reason: "unavailable", type: "tombstone" } },
+        500
       )
     );
 

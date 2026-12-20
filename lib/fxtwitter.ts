@@ -27,11 +27,7 @@ const MAX_CONCURRENT_REQUESTS = 8;
 const DEFAULT_RATE_LIMIT_BACKOFF_MS = 60_000;
 
 /** Tombstone reasons that mean the tweet is gone for good, not just hidden from the API. */
-const PERMANENT_TOMBSTONE_REASONS = new Set([
-  "deleted",
-  "private",
-  "suspended",
-]);
+const PERMANENT_TOMBSTONE_REASONS = new Set(["deleted", "suspended"]);
 
 type Indices = [number, number];
 
@@ -108,6 +104,12 @@ export interface FetchTweetResult {
   data?: Tweet;
   /** Kept for parity with react-tweet's result; this adapter never sets it. */
   notFound?: true;
+  /**
+   * The tweet exists but isn't publicly readable (HTTP 401, or a "private"
+   * tombstone): typically a protected account. It may still be viewable on X
+   * by someone who follows the author.
+   */
+  restricted?: true;
   tombstone?: true;
 }
 
@@ -390,7 +392,8 @@ async function withRequestSlot<T>(task: () => Promise<T>): Promise<T> {
 /**
  * Fetches a tweet from the FxTwitter API. Mirrors the result shape of
  * react-tweet's `fetchTweet`: `data` on success, `tombstone` when FxTwitter
- * explicitly reports the tweet as gone, and a thrown error for anything else.
+ * explicitly reports the tweet as gone, `restricted` when it isn't publicly
+ * readable, and a thrown error for anything else.
  */
 export async function fetchTweet(id: string): Promise<FetchTweetResult> {
   const tweetId = String(id);
@@ -427,10 +430,17 @@ export async function fetchTweet(id: string): Promise<FetchTweetResult> {
     if (PERMANENT_TOMBSTONE_REASONS.has(status.reason ?? "")) {
       return { tombstone: true };
     }
+    if (status.reason === "private") {
+      return { restricted: true };
+    }
     throw new FxTwitterError(
       `Tweet ${tweetId} is unavailable (${status.reason ?? "unknown reason"}).`,
       response.status
     );
+  }
+
+  if (response.status === 401) {
+    return { restricted: true };
   }
 
   // A bare 404 is not trusted as "gone": FxTwitter has returned it for tweets

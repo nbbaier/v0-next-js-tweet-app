@@ -3,7 +3,8 @@
  * Handles fetching and caching logic with clean separation
  */
 
-import { fetchTweet, type QuotedTweet, type Tweet } from "react-tweet/api";
+import type { QuotedTweet, Tweet } from "react-tweet/api";
+import { fetchTweet } from "./fxtwitter";
 import { getCachedTweets, setCachedTweet } from "./tweet-cache";
 import {
   getSavedTweetIdsFromStorage,

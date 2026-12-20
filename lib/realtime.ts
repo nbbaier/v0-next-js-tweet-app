@@ -1,11 +1,16 @@
 import { type InferRealtimeEvents, Realtime } from "@upstash/realtime";
+import type { Tweet } from "react-tweet/api";
 import { z } from "zod";
 import { redis } from "./redis";
 
 const tweetDataSchema = z.object({
+  // Trusted as-is: it is produced by our own server, not by clients.
+  content: z.custom<Tweet>().optional(),
   id: z.string(),
+  restricted: z.boolean().optional(),
   saved: z.boolean().optional(),
   seen: z.boolean().optional(),
+  submittedAt: z.number().optional(),
   submittedBy: z.array(z.string()),
 });
 

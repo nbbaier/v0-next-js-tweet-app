@@ -139,6 +139,7 @@ export function TweetList({
               onDelete={onDelete}
               onToggleSaved={onToggleSaved}
               onToggleSeen={onToggleSeen}
+              restricted={tweet.restricted}
               saved={tweet.saved}
               seen={tweet.seen}
               submittedAt={tweet.submittedAt}

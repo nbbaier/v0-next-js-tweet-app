@@ -3,18 +3,28 @@
  * Handles fetching and caching logic with clean separation
  */
 
-import { fetchTweet, type QuotedTweet, type Tweet } from "react-tweet/api";
+import type { QuotedTweet, Tweet } from "react-tweet/api";
+import { fetchTweet } from "./fxtwitter";
 import { getCachedTweets, setCachedTweet } from "./tweet-cache";
+import { publishTweetEvent } from "./tweet-realtime";
 import {
+  addTweetToStorage,
   getSavedTweetIdsFromStorage,
   getTweetIdsFromStorage,
   getTweetMetadataBatch,
   removeTweetFromStorage,
+  type TweetMetadata,
 } from "./tweet-storage";
 
 export interface TweetData {
   content?: Tweet; // The actual tweet content from react-tweet
   id: string;
+  /**
+   * True when the tweet exists but isn't publicly readable (e.g. a protected
+   * account), so there is no content to show. Never cached: it is rechecked
+   * on each load in case the tweet becomes public.
+   */
+  restricted?: boolean;
   saved?: boolean; // Whether this tweet is in the saved/pinned list
   seen?: boolean;
   submittedAt?: number; // Unix timestamp (ms) of when the tweet was first added to the feed
@@ -67,24 +77,33 @@ export interface FetchTweetsOptions {
   removeUnavailable?: boolean;
 }
 
+interface FetchedContent {
+  content?: Tweet;
+  restricted?: boolean;
+}
+
 async function fetchTweetContent(
   tweetId: string,
   removeUnavailable: boolean
-): Promise<Tweet | undefined> {
+): Promise<FetchedContent> {
   const result = await fetchTweet(tweetId);
+
+  if (result.restricted) {
+    return { restricted: true };
+  }
 
   if (result.tombstone || result.notFound) {
     if (!removeUnavailable) {
-      return;
+      return {};
     }
     console.error(
       `[TweetService] Tweet ${tweetId} is unavailable; removing it from storage.`
     );
     await removeTweetFromStorage(tweetId);
-    return;
+    return {};
   }
 
-  return result.data ? normalizeTweetContent(result.data) : undefined;
+  return { content: result.data && normalizeTweetContent(result.data) };
 }
 
 /**
@@ -104,7 +123,7 @@ export async function fetchTweetsWithCache(
 
   const updates: Promise<void>[] = [];
   const results: TweetData[] = [];
-  const contentFetches: Promise<Tweet | undefined>[] = [];
+  const contentFetches: Promise<FetchedContent>[] = [];
   const contentFetchIndices: number[] = [];
 
   // Prepare data and identify missing content
@@ -144,8 +163,9 @@ export async function fetchTweetsWithCache(
 
       // Schedule fetch
       contentFetches.push(
-        fetchTweetContent(id, removeUnavailable).catch((e): undefined => {
+        fetchTweetContent(id, removeUnavailable).catch((e): FetchedContent => {
           console.error(`Failed to fetch tweet ${id}`, e);
+          return {};
         })
       );
       contentFetchIndices.push(i);
@@ -157,7 +177,7 @@ export async function fetchTweetsWithCache(
     const fetchedContents = await Promise.all(contentFetches);
 
     for (let i = 0; i < fetchedContents.length; i += 1) {
-      const content = fetchedContents[i];
+      const { content, restricted } = fetchedContents[i];
       const originalIndex = contentFetchIndices[i];
       const tweetData = results[originalIndex];
 
@@ -165,6 +185,8 @@ export async function fetchTweetsWithCache(
         tweetData.content = content;
         // Update cache with new content
         updates.push(setCachedTweet(tweetData.id, tweetData));
+      } else if (restricted) {
+        tweetData.restricted = true;
       }
     }
   }
@@ -174,5 +196,39 @@ export async function fetchTweetsWithCache(
     await Promise.all(updates);
   }
 
-  return results.filter((tweet) => tweet.content);
+  return results.filter((tweet) => tweet.content || tweet.restricted);
+}
+
+/**
+ * Adds a tweet to the feed (or adds a poster to an existing tweet) and
+ * publishes it to connected clients with its content already fetched, so the
+ * tweet renders without a page reload. If the content can't be fetched right
+ * now, the event is still published without it and the next page load retries.
+ */
+export async function addTweet(
+  tweetId: string,
+  submittedBy?: string
+): Promise<TweetMetadata> {
+  const { change, metadata } = await addTweetToStorage(tweetId, submittedBy);
+  if (change === "none") {
+    return metadata;
+  }
+
+  // Never remove here: a failed lookup must not undo the add that just happened.
+  const [fetched] = await fetchTweetsWithCache([tweetId], {
+    removeUnavailable: false,
+  });
+  const tweet: TweetData = fetched ?? {
+    id: tweetId,
+    saved: metadata.saved,
+    seen: metadata.seen,
+    submittedAt: metadata.submittedAt,
+    submittedBy: metadata.posters.map((p) => p.name),
+  };
+
+  await publishTweetEvent(
+    change === "added" ? "tweet.added" : "tweet.updated",
+    { tweet }
+  );
+  return metadata;
 }

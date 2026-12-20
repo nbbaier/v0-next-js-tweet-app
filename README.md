@@ -10,7 +10,7 @@ A real-time collaborative tweet feed built with Next.js, featuring instant updat
 -  🚀 **Real-time Updates** - Instant feed updates using Upstash Realtime (no page reloads)
 -  🎨 **Modern UI** - Clean interface with dark/light theme support
 -  🔒 **Secure API** - Protected endpoints with API secret authentication
--  ⚡ **Fast Performance** - Redis caching with 1-hour TTL
+-  ⚡ **Fast Performance** - Redis caching of tweet content
 -  📱 **Responsive Design** - Works seamlessly on all devices
 -  🎯 **Simple Sharing** - Add tweets via URL, ID, or API
 

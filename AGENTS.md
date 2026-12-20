@@ -38,6 +38,7 @@
 | File | Purpose |
 |------|---------|
 | `lib/tweet-service.ts` | Tweet CRUD operations |
+| `lib/fxtwitter.ts` | Fetches tweet content from the FxTwitter API, mapped to react-tweet's `Tweet` |
 | `lib/tweet-storage.ts` | Redis sorted set storage |
 | `lib/tweet-cache.ts` | Redis caching layer |
 | `lib/tweet-realtime.ts` | SSE event emission |

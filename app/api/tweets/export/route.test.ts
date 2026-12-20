@@ -2,11 +2,12 @@ import { NextRequest } from "next/server";
 import type { Tweet } from "react-tweet/api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("react-tweet/api", () => ({ fetchTweet: vi.fn() }));
+vi.mock("@/lib/fxtwitter", () => ({ fetchTweet: vi.fn() }));
 vi.mock("@/lib/tweet-cache", () => ({
   getCachedTweets: vi.fn(),
   setCachedTweet: vi.fn(),
 }));
+vi.mock("@/lib/tweet-realtime", () => ({ publishTweetEvent: vi.fn() }));
 vi.mock("@/lib/tweet-storage", () => ({
   getSavedTweetIdsFromStorage: vi.fn(),
   getTweetIdsFromStorage: vi.fn(),
@@ -14,8 +15,8 @@ vi.mock("@/lib/tweet-storage", () => ({
   removeTweetFromStorage: vi.fn(),
 }));
 
-import { fetchTweet } from "react-tweet/api";
 import { GET } from "@/app/api/tweets/export/route";
+import { fetchTweet } from "@/lib/fxtwitter";
 import { getCachedTweets, setCachedTweet } from "@/lib/tweet-cache";
 import {
   getSavedTweetIdsFromStorage,

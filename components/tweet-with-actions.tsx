@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, BookmarkCheck, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Lock, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useState } from "react";
 import { EmbeddedTweet, Tweet } from "react-tweet";
@@ -26,6 +26,7 @@ interface TweetWithActionsProps {
     currentSavedStatus: boolean
   ) => Promise<void>;
   onToggleSeen?: (tweetId: string, currentSeenStatus: boolean) => Promise<void>;
+  restricted?: boolean; // The tweet exists but isn't publicly readable (e.g. a protected account)
   saved?: boolean;
   seen?: boolean;
   submittedAt?: number; // Unix timestamp (ms) of when the tweet was first added to the feed
@@ -55,6 +56,43 @@ function formatSubmittedAt(timestamp: number): string {
   });
 }
 
+function RestrictedTweet({ tweetId }: { tweetId: string }) {
+  return (
+    <div className="flex w-full max-w-[550px] flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4">
+      <div className="flex items-center gap-2 font-medium text-sm">
+        <Lock aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+        This post isn't publicly available
+      </div>
+      <p className="text-muted-foreground text-sm">
+        It may be from a protected account. If you follow the author, you can
+        still open it on X.
+      </p>
+      <a
+        className="w-fit font-medium text-primary text-sm underline-offset-4 hover:underline"
+        href={`https://x.com/i/status/${tweetId}`}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        View on X
+      </a>
+    </div>
+  );
+}
+
+function TweetBody({
+  content,
+  restricted,
+  tweetId,
+}: Pick<TweetWithActionsProps, "content" | "restricted" | "tweetId">) {
+  if (content) {
+    return <EmbeddedTweet tweet={content} />;
+  }
+  if (restricted) {
+    return <RestrictedTweet tweetId={tweetId} />;
+  }
+  return <Tweet id={tweetId} />;
+}
+
 function TweetWithActionsComponent({
   tweetId,
   submittedBy,
@@ -62,6 +100,7 @@ function TweetWithActionsComponent({
   seen: initialSeen = false,
   saved: initialSaved = false,
   content,
+  restricted,
   onToggleSeen,
   onToggleSaved,
   onDelete,
@@ -242,7 +281,11 @@ function TweetWithActionsComponent({
           isSeen ? "relative max-h-24 overflow-hidden" : ""
         }`}
       >
-        {content ? <EmbeddedTweet tweet={content} /> : <Tweet id={tweetId} />}
+        <TweetBody
+          content={content}
+          restricted={restricted}
+          tweetId={tweetId}
+        />
         {isSeen ? (
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-background" />
         ) : null}
@@ -366,6 +409,10 @@ function arePropsEqual(
     return false;
   }
   if (prevProps.onDelete !== nextProps.onDelete) {
+    return false;
+  }
+
+  if (prevProps.restricted !== nextProps.restricted) {
     return false;
   }
 

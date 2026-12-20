@@ -9,7 +9,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiSecret } from "@/lib/api-auth";
 import { parseTweetUrl } from "@/lib/tweet-parser";
-import { addTweetToStorage, getTweetIdsFromStorage } from "@/lib/tweet-storage";
+import { addTweet } from "@/lib/tweet-service";
+import { getTweetIdsFromStorage } from "@/lib/tweet-storage";
 
 const postBodySchema = z.object({
   secret: z.string().optional(),
@@ -19,7 +20,7 @@ const postBodySchema = z.object({
 
 /**
  * POST /api/tweets
- * Adds a new tweet to storage
+ * Adds a new tweet to storage and publishes it, with its content, to connected clients
  */
 export async function POST(request: NextRequest) {
   try {
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Add to storage (will add new tweet or append poster to existing tweet)
-    const metadata = await addTweetToStorage(parsed.id, submittedBy);
+    const metadata = await addTweet(parsed.id, submittedBy);
 
     // Revalidate the home page to show new tweet
     revalidatePath("/");

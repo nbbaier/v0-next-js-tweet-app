@@ -3,8 +3,8 @@
  */
 
 import { redis } from "./redis";
+import { deleteCachedTweet } from "./tweet-cache";
 import { publishTweetEvent } from "./tweet-realtime";
-import type { TweetData } from "./tweet-service";
 
 const TWEETS_LIST_KEY = "tweets:list";
 const TWEETS_SAVED_KEY = "tweets:saved";
@@ -15,7 +15,7 @@ interface Poster {
   submittedAt: number; // Unix timestamp when this poster submitted the tweet
 }
 
-interface TweetMetadata {
+export interface TweetMetadata {
   id: string;
   posters: Poster[]; // Array of all users who submitted this tweet
   saved?: boolean; // Optional: marks tweet as saved/pinned (excluded from cleanup)
@@ -24,16 +24,24 @@ interface TweetMetadata {
   url: string;
 }
 
+export interface AddTweetResult {
+  /** What the call changed: a new tweet, a new poster on an existing tweet, or nothing. */
+  change: "added" | "poster-added" | "none";
+  metadata: TweetMetadata;
+}
+
 /**
- * Adds a tweet ID to the persistent storage or adds a poster to an existing tweet
+ * Adds a tweet ID to the persistent storage or adds a poster to an existing tweet.
+ * Does not publish a realtime event: the caller does, once it has the tweet's
+ * content (see `addTweet` in tweet-service).
  * @param tweetId - The tweet ID to store
  * @param submittedBy - Optional identifier for who submitted it
- * @returns The metadata object created or updated
+ * @returns The metadata object created or updated, and what changed
  */
 export async function addTweetToStorage(
   tweetId: string,
   submittedBy?: string
-): Promise<TweetMetadata> {
+): Promise<AddTweetResult> {
   const timestamp = Date.now();
 
   try {
@@ -59,21 +67,13 @@ export async function addTweetToStorage(
           `[Storage] Added poster ${posterName} to existing tweet ${tweetId}`
         );
 
-        // Publish real-time update
-        const updatedTweetData: TweetData = {
-          id: tweetId,
-          seen: updatedMetadata.seen,
-          submittedBy: updatedMetadata.posters.map((p) => p.name),
-        };
-        await publishTweetEvent("tweet.updated", { tweet: updatedTweetData });
-
-        return updatedMetadata;
+        return { change: "poster-added", metadata: updatedMetadata };
       }
 
       console.log(
         `[Storage] Poster ${posterName} already exists for tweet ${tweetId}`
       );
-      return existingMetadata;
+      return { change: "none", metadata: existingMetadata };
     }
 
     // New tweet, create metadata
@@ -97,15 +97,7 @@ export async function addTweetToStorage(
 
     console.log(`[Storage] Added new tweet ${tweetId}`);
 
-    // Publish real-time update
-    const tweetData: TweetData = {
-      id: tweetId,
-      seen: metadata.seen,
-      submittedBy: metadata.posters.map((p) => p.name),
-    };
-    await publishTweetEvent("tweet.added", { tweet: tweetData });
-
-    return metadata;
+    return { change: "added", metadata };
   } catch (error) {
     console.error(`[Storage ERROR] Failed to add tweet ${tweetId}:`, error);
     throw error;
@@ -327,6 +319,9 @@ export async function removeTweetFromStorage(
 
     // Remove metadata
     await redis.del(`${TWEET_METADATA_PREFIX}${tweetId}`);
+
+    // Remove cached content, which never expires on its own
+    await deleteCachedTweet(tweetId);
 
     console.log(`[Storage] Removed tweet ${tweetId}`);
 

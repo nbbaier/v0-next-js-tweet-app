@@ -310,10 +310,10 @@ describe("fetchTweet", () => {
     expect(result.data?.id_str).toBe(TWEET_ID);
   });
 
-  it("reports a 404 as not found", async () => {
+  it("throws on a bare 404 instead of reporting the tweet as gone", async () => {
     stubFetch(jsonResponse({ code: 404, status: null }, 404));
 
-    await expect(fetchTweet(TWEET_ID)).resolves.toEqual({ notFound: true });
+    await expect(fetchTweet(TWEET_ID)).rejects.toMatchObject({ status: 404 });
   });
 
   it("reports a deleted tweet as a tombstone", async () => {

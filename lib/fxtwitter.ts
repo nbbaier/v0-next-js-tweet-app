@@ -106,6 +106,7 @@ interface FxStatusResponse {
 
 export interface FetchTweetResult {
   data?: Tweet;
+  /** Kept for parity with react-tweet's result; this adapter never sets it. */
   notFound?: true;
   tombstone?: true;
 }
@@ -388,8 +389,8 @@ async function withRequestSlot<T>(task: () => Promise<T>): Promise<T> {
 
 /**
  * Fetches a tweet from the FxTwitter API. Mirrors the result shape of
- * react-tweet's `fetchTweet`: `data` on success, `notFound`/`tombstone` when
- * the tweet no longer exists, and a thrown error for anything transient.
+ * react-tweet's `fetchTweet`: `data` on success, `tombstone` when FxTwitter
+ * explicitly reports the tweet as gone, and a thrown error for anything else.
  */
 export async function fetchTweet(id: string): Promise<FetchTweetResult> {
   const tweetId = String(id);
@@ -432,10 +433,9 @@ export async function fetchTweet(id: string): Promise<FetchTweetResult> {
     );
   }
 
-  if (response.status === 404 && body?.code === 404) {
-    return { notFound: true };
-  }
-
+  // A bare 404 is not trusted as "gone": FxTwitter has returned it for tweets
+  // that resolved fine minutes later, and callers delete tweets on `notFound`.
+  // It falls through to the error below, so the tweet is kept and retried.
   if (!(response.ok && status?.type === "status")) {
     throw new FxTwitterError(
       body?.message ??

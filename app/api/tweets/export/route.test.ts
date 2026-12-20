@@ -7,6 +7,7 @@ vi.mock("@/lib/tweet-cache", () => ({
   getCachedTweets: vi.fn(),
   setCachedTweet: vi.fn(),
 }));
+vi.mock("@/lib/tweet-realtime", () => ({ publishTweetEvent: vi.fn() }));
 vi.mock("@/lib/tweet-storage", () => ({
   getSavedTweetIdsFromStorage: vi.fn(),
   getTweetIdsFromStorage: vi.fn(),

@@ -6,11 +6,14 @@
 import type { QuotedTweet, Tweet } from "react-tweet/api";
 import { fetchTweet } from "./fxtwitter";
 import { getCachedTweets, setCachedTweet } from "./tweet-cache";
+import { publishTweetEvent } from "./tweet-realtime";
 import {
+  addTweetToStorage,
   getSavedTweetIdsFromStorage,
   getTweetIdsFromStorage,
   getTweetMetadataBatch,
   removeTweetFromStorage,
+  type TweetMetadata,
 } from "./tweet-storage";
 
 export interface TweetData {
@@ -194,4 +197,38 @@ export async function fetchTweetsWithCache(
   }
 
   return results.filter((tweet) => tweet.content || tweet.restricted);
+}
+
+/**
+ * Adds a tweet to the feed (or adds a poster to an existing tweet) and
+ * publishes it to connected clients with its content already fetched, so the
+ * tweet renders without a page reload. If the content can't be fetched right
+ * now, the event is still published without it and the next page load retries.
+ */
+export async function addTweet(
+  tweetId: string,
+  submittedBy?: string
+): Promise<TweetMetadata> {
+  const { change, metadata } = await addTweetToStorage(tweetId, submittedBy);
+  if (change === "none") {
+    return metadata;
+  }
+
+  // Never remove here: a failed lookup must not undo the add that just happened.
+  const [fetched] = await fetchTweetsWithCache([tweetId], {
+    removeUnavailable: false,
+  });
+  const tweet: TweetData = fetched ?? {
+    id: tweetId,
+    saved: metadata.saved,
+    seen: metadata.seen,
+    submittedAt: metadata.submittedAt,
+    submittedBy: metadata.posters.map((p) => p.name),
+  };
+
+  await publishTweetEvent(
+    change === "added" ? "tweet.added" : "tweet.updated",
+    { tweet }
+  );
+  return metadata;
 }

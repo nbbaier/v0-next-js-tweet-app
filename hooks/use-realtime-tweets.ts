@@ -33,7 +33,8 @@ export function useRealtimeTweets(
       const { tweet } = data.data;
       setTweets((prev) => {
         if (prev.some((t) => t.id === tweet.id)) {
-          return prev.map((t) => (t.id === tweet.id ? tweet : t));
+          // Merge so an event without content never wipes content we have.
+          return prev.map((t) => (t.id === tweet.id ? { ...t, ...tweet } : t));
         }
         return [tweet, ...prev];
       });

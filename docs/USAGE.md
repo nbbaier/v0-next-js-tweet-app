@@ -101,7 +101,7 @@ The tweet will be removed from the feed immediately.
 ### Viewing Tweets
 
 -  All tweets are displayed in reverse chronological order (newest first)
--  Tweets are cached for 1 hour to improve performance
+-  Tweet content is cached until the tweet is removed, so each tweet is fetched only once
 -  The feed automatically updates in real-time when tweets are added, updated, or removed
 -  Real-time updates use Upstash Realtime with a single global tweet feed channel (`tweets`)
 
@@ -332,7 +332,7 @@ x-api-secret: your-secret-here
 
 -  Tweets are stored in **Upstash Redis** as a sorted set
 -  Each tweet ID is stored with metadata (submission time, submitter)
--  Cache TTL: 1 hour
+-  Cache TTL: none (cached content is deleted when its tweet is removed)
 -  **Auto-deletion: Tweets older than 3 days are automatically removed**
 -  A daily cron job runs at midnight (UTC) to perform cleanup
 

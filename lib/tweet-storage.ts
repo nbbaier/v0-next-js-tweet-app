@@ -3,6 +3,7 @@
  */
 
 import { redis } from "./redis";
+import { deleteCachedTweet } from "./tweet-cache";
 import { publishTweetEvent } from "./tweet-realtime";
 import type { TweetData } from "./tweet-service";
 
@@ -327,6 +328,9 @@ export async function removeTweetFromStorage(
 
     // Remove metadata
     await redis.del(`${TWEET_METADATA_PREFIX}${tweetId}`);
+
+    // Remove cached content, which never expires on its own
+    await deleteCachedTweet(tweetId);
 
     console.log(`[Storage] Removed tweet ${tweetId}`);
 

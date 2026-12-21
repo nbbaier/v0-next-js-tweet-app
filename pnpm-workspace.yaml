@@ -3,6 +3,10 @@ allowBuilds:
 
 minimumReleaseAge: 10080
 
+minimumReleaseAgeExclude:
+  - "@next/*"
+  - next
+
 blockExoticSubdeps: true
 
 trustPolicy: "no-downgrade"

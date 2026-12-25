@@ -55,6 +55,16 @@ beforeEach(() => {
 });
 
 describe("fetchTweetsWithCache", () => {
+  it("waits for the feed cache read before requesting metadata", async () => {
+    vi.mocked(getCachedTweets).mockResolvedValueOnce([
+      { content: makeTweet("a"), id: "a", submittedBy: [] },
+    ]);
+    const pending = fetchTweetsWithCache(["a"]);
+    expect(getTweetMetadataBatch).not.toHaveBeenCalled();
+    await pending;
+    expect(getTweetMetadataBatch).toHaveBeenCalledWith(["a"]);
+  });
+
   it("keeps restricted tweets, flagged and uncached, and never removes them", async () => {
     vi.mocked(fetchTweet).mockImplementation(async (id) =>
       id === "private" ? { restricted: true } : { data: makeTweet(id) }

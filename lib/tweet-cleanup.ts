@@ -68,10 +68,6 @@ export async function cleanupOldTweets(): Promise<CleanupResult> {
           `[Cleanup] Deleting tweet ${tweetId} (age: ${ageInDays.toFixed(1)} days, seen: true)`
         );
         toDelete.push(tweetId);
-      } else if (metadata.submittedAt < cutoffTime && !metadata.seen) {
-        console.log(
-          `[Cleanup] Skipping unseen tweet ${tweetId} (age: ${((now - metadata.submittedAt) / (24 * 60 * 60 * 1000)).toFixed(1)} days)`
-        );
       }
     }
 

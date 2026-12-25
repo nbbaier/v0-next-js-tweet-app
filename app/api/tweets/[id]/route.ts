@@ -119,31 +119,21 @@ export async function PATCH(
 
     const { seen, saved } = parseResult.data;
 
-    // Track if any update was performed and if tweet was found
-    let found = false;
+    const seenResult =
+      seen === undefined ? null : await updateTweetSeen(tweetId, seen);
+    const savedResult =
+      saved === undefined ? null : await updateTweetSaved(tweetId, saved);
+    const written = seenResult ?? savedResult;
 
-    // Update seen status if provided
-    if (typeof seen === "boolean") {
-      const result = await updateTweetSeen(tweetId, seen);
-      if (result) {
-        found = true;
-      }
-    }
-
-    // Update saved status if provided
-    if (typeof saved === "boolean") {
-      const result = await updateTweetSaved(tweetId, saved);
-      if (result) {
-        found = true;
-      }
-    }
-
-    if (!found) {
+    if (!written) {
       return NextResponse.json({ error: "Tweet not found" }, { status: 404 });
     }
 
-    // Fetch the final metadata to return the combined state
-    const updatedMetadata = await getTweetMetadata(tweetId);
+    // Combined writes can partially succeed, so reread even if only one returned metadata.
+    const updatedMetadata =
+      seen !== undefined && saved !== undefined
+        ? await getTweetMetadata(tweetId)
+        : written;
 
     // Revalidate the home page
     revalidatePath("/");

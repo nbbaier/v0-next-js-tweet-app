@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["lib/**/*.test.ts", "app/**/*.test.ts"],
+    // Transform react-tweet’s CSS modules when importing its public helpers.
+    server: { deps: { inline: ["react-tweet"] } },
   },
 });

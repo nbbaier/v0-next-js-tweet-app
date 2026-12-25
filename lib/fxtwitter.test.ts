@@ -1,3 +1,4 @@
+import { enrichTweet, getMediaUrl, getMp4Video } from "react-tweet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type FxStatus,
@@ -138,6 +139,19 @@ describe("toReactTweet", () => {
       })
     );
 
+    expect(enrichTweet(tweet).entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          href: "https://x.com/grace",
+          type: "mention",
+        }),
+        expect.objectContaining({
+          href: "https://example.com/post",
+          type: "url",
+        }),
+      ])
+    );
+
     expect(tweet.entities).toEqual({
       hashtags: [{ indices: [0, 5], text: "news" }],
       media: [
@@ -203,6 +217,14 @@ describe("toReactTweet", () => {
       })
     );
 
+    const [image, movie] = enrichTweet(tweet).mediaDetails ?? [];
+    if (image?.type !== "photo" || movie?.type !== "video") {
+      throw new Error("Expected a photo followed by a video");
+    }
+    expect(getMediaUrl(image, "large")).toBe(
+      "https://pbs.twimg.com/media/abc?name=large&format=jpg"
+    );
+    expect(getMp4Video(movie)?.url).toBe("https://video.twimg.com/v/low.mp4");
     expect(tweet.mediaDetails).toHaveLength(2);
     expect(tweet.mediaDetails?.[0]).toMatchObject({
       ext_alt_text: "a cat",
@@ -270,6 +292,9 @@ describe("toReactTweet", () => {
       makeStatus({ quote: { reason: "deleted", type: "tombstone" } })
     );
 
+    expect(enrichTweet(quoted).quoted_tweet?.url).toBe(
+      `https://x.com/ada/status/${QUOTED_ID}`
+    );
     expect(quoted.quoted_tweet).toMatchObject({
       favorite_count: 99,
       id_str: QUOTED_ID,

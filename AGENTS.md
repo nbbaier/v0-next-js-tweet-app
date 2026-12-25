@@ -90,6 +90,10 @@ Channel: `"tweets"` (global feed)
 2. Return `{ success, error? }` JSON
 3. Use proper HTTP status codes
 
+**Check the FxTwitter adapter offline**
+
+Run `pnpm test lib/fxtwitter.test.ts` for mapping and react-tweet compatibility, including links, quotes, photos and MP4 selection. Use live probes only when you need current upstream responses or real feed coverage.
+
 **Modify tweet logic:**
 1. Update service in `lib/tweet-service.ts`
 2. Storage changes go in `lib/tweet-storage.ts`

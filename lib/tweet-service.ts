@@ -113,13 +113,25 @@ export async function fetchTweetsWithCache(
   tweetIds: string[],
   { removeUnavailable = true }: FetchTweetsOptions = {}
 ): Promise<TweetData[]> {
-  // Optimization: Use bulk fetch for cache and metadata to reduce Redis round-trips
-  // This reduces 2N calls to 2 calls (+ writes on miss)
+  const { results } = await fetchTweetBatch(tweetIds, removeUnavailable);
+  return results.filter((tweet) => tweet.content || tweet.restricted);
+}
 
-  // 1. Bulk get cache
-  const cachedTweets = await getCachedTweets(tweetIds);
-  // 2. Bulk get metadata
-  const metadataBatch = await getTweetMetadataBatch(tweetIds);
+export async function fetchTweetsForExport(tweetIds: string[]) {
+  // Keep every ID, including unavailable tweets, without removing them from storage.
+  const { results, metadataBatch } = await fetchTweetBatch(tweetIds, false);
+  return tweetIds.map((id, index) => ({
+    content: results[index].content ?? null,
+    id,
+    metadata: metadataBatch[index] ?? null,
+  }));
+}
+
+async function fetchTweetBatch(tweetIds: string[], removeUnavailable: boolean) {
+  const [cachedTweets, metadataBatch] = await Promise.all([
+    getCachedTweets(tweetIds),
+    getTweetMetadataBatch(tweetIds),
+  ]);
 
   const updates: Promise<void>[] = [];
   const results: TweetData[] = [];
@@ -196,7 +208,7 @@ export async function fetchTweetsWithCache(
     await Promise.all(updates);
   }
 
-  return results.filter((tweet) => tweet.content || tweet.restricted);
+  return { metadataBatch, results };
 }
 
 /**

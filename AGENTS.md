@@ -80,6 +80,21 @@ Channel: `"tweets"` (global feed)
 
 ## Common Tasks
 
+**Locate Playwright for browser checks**
+
+Prefer the session's browser tools when available. For a Node script, run this from the script's directory to see which Playwright entry points Node can load.
+
+```sh
+node -e '
+for (const name of ["playwright", "playwright-core", "@playwright/test"]) {
+  try { console.log(require.resolve(name)) } catch (error) {
+    if (error.code !== "MODULE_NOT_FOUND") throw error
+  }
+}'
+```
+
+No output means none resolves here. If a standalone script needs Playwright, use a dedicated temporary project with an explicit version. Avoid recursive searches through unrelated checkouts or package caches.
+
 **Add a new component:**
 1. Create in `/components`
 2. Use PascalCase filename

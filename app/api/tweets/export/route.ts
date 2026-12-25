@@ -5,8 +5,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { requireApiSecret } from "@/lib/api-auth";
-import { fetchTweetsWithCache, getAllTweetIds } from "@/lib/tweet-service";
-import { getTweetMetadataBatch } from "@/lib/tweet-storage";
+import { fetchTweetsForExport, getAllTweetIds } from "@/lib/tweet-service";
 
 /**
  * GET /api/tweets/export
@@ -21,28 +20,14 @@ export async function GET(request: NextRequest) {
 
     const allIds = await getAllTweetIds();
 
-    const [tweets, metadataBatch] = await Promise.all([
-      // Read-only: a backup must never delete tweets X reports as unavailable
-      fetchTweetsWithCache(allIds, { removeUnavailable: false }),
-      getTweetMetadataBatch(allIds),
-    ]);
-    const contentById = new Map(tweets.map((tweet) => [tweet.id, tweet]));
-    const metadataById = new Map(
-      allIds.map((id, index) => [id, metadataBatch[index]])
-    );
+    const tweets = await fetchTweetsForExport(allIds);
 
     const exportedAt = new Date().toISOString();
     const doc = {
       count: allIds.length,
       exportedAt,
       success: true,
-      // Iterate allIds, not `tweets`: fetchTweetsWithCache drops tweets whose
-      // content is unavailable, but their metadata still belongs in a backup.
-      tweets: allIds.map((id) => ({
-        content: contentById.get(id)?.content ?? null,
-        id,
-        metadata: metadataById.get(id) ?? null,
-      })),
+      tweets,
     };
 
     const yyyymmdd = exportedAt.slice(0, 10).replaceAll("-", "");

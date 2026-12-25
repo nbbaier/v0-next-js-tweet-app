@@ -11,7 +11,10 @@
 | `pnpm fix` | Biome/Ultracite autofix |
 | `pnpm typecheck` | TypeScript type check (`tsc --noEmit`) |
 | `pnpm test` | Run Vitest suites |
+| `pnpm verify` | Run check, typecheck and test in parallel locally |
 | `biome format --write .` | Format code |
+
+For quick lint feedback while editing, pass specific paths to `pnpm check` (for example, `pnpm check lib/fxtwitter.ts`). Run the full checks before committing. Use separate commands when debugging failures or working on a resource-constrained machine.
 
 ## Tech Stack
 

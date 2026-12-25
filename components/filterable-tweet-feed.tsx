@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -363,9 +363,7 @@ function getPeopleFromCounts(
 export function FilterableTweetFeed({
   tweets: initialTweets,
 }: FilterableTweetFeedProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const pathname = usePathname();
   const [completionMessage, setCompletionMessage] = useState<string>("");
   const prevUnseenCountRef = useRef<number | null>(null);
   const activeTab: "feed" | "saved" =
@@ -379,7 +377,8 @@ export function FilterableTweetFeed({
       nextHideSeen: boolean,
       nextTab?: "feed" | "saved"
     ) => {
-      const params = new URLSearchParams(searchParams);
+      const url = new URL(window.location.href);
+      const params = url.searchParams;
 
       if (nextFilter) {
         params.set("filter", nextFilter);
@@ -400,12 +399,10 @@ export function FilterableTweetFeed({
         params.delete("tab");
       }
 
-      const queryString = params.toString();
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-        scroll: false,
-      });
+      // Next syncs useSearchParams without fetching the server feed again.
+      window.history.replaceState(null, "", url);
     },
-    [pathname, router, searchParams, activeTab]
+    [activeTab]
   );
 
   const handleSelectFilter = useCallback(

@@ -29,7 +29,6 @@ export function useRealtimeTweets(
     enabled,
     events: ["tweet.added"],
     onData: (data) => {
-      console.log("[Realtime Hook] ✅ Received tweet.added event:", data);
       const { tweet } = data.data;
       setTweets((prev) => {
         if (prev.some((t) => t.id === tweet.id)) {
@@ -38,7 +37,6 @@ export function useRealtimeTweets(
         }
         return [tweet, ...prev];
       });
-      console.log("[Realtime] Tweet added:", tweet.id);
     },
   });
 
@@ -48,9 +46,7 @@ export function useRealtimeTweets(
     enabled,
     events: ["tweet.removed"],
     onData: (data) => {
-      console.log("[Realtime Hook] ✅ Received tweet.removed event:", data);
       setTweets((prev) => prev.filter((t) => t.id !== data.data.id));
-      console.log("[Realtime] Tweet removed:", data.data.id);
     },
   });
 
@@ -60,12 +56,10 @@ export function useRealtimeTweets(
     enabled,
     events: ["tweet.updated"],
     onData: (data) => {
-      console.log("[Realtime Hook] ✅ Received tweet.updated event:", data);
       const { tweet } = data.data;
       setTweets((prev) =>
         prev.map((t) => (t.id === tweet.id ? { ...t, ...tweet } : t))
       );
-      console.log("[Realtime] Tweet updated:", tweet.id);
     },
   });
 
@@ -75,16 +69,10 @@ export function useRealtimeTweets(
     enabled,
     events: ["tweet.saved"],
     onData: (data) => {
-      console.log("[Realtime Hook] Received tweet.saved event:", data);
       setTweets((prev) =>
         prev.map((t) =>
           t.id === data.data.tweetId ? { ...t, saved: data.data.saved } : t
         )
-      );
-      console.log(
-        "[Realtime] Tweet saved status updated:",
-        data.data.tweetId,
-        data.data.saved
       );
     },
   });
@@ -95,16 +83,10 @@ export function useRealtimeTweets(
     enabled,
     events: ["tweet.seen"],
     onData: (data) => {
-      console.log("[Realtime Hook] ✅ Received tweet.seen event:", data);
       setTweets((prev) =>
         prev.map((t) =>
           t.id === data.data.tweetId ? { ...t, seen: data.data.seen } : t
         )
-      );
-      console.log(
-        "[Realtime] Tweet seen status updated:",
-        data.data.tweetId,
-        data.data.seen
       );
     },
   });
@@ -112,11 +94,7 @@ export function useRealtimeTweets(
   const isConnected = statusAdded === "connected";
 
   useEffect(() => {
-    console.log("[Realtime Hook] Status changed to:", statusAdded);
     if (isConnected) {
-      console.log(
-        "[Realtime Hook] ✅ Connected! Listening for events on channels: ['tweets']"
-      );
       onConnected?.();
     } else if (statusAdded === "disconnected") {
       onDisconnected?.();

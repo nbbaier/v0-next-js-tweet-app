@@ -115,7 +115,6 @@ export async function getTweetIdsFromStorage(): Promise<string[]> {
       rev: true,
     });
 
-    console.log(`[Storage] Retrieved ${tweetIds.length} tweet IDs`);
     return tweetIds as string[];
   } catch (error) {
     console.error("[Storage ERROR] Failed to get tweet IDs:", error);
@@ -400,7 +399,6 @@ export async function getSavedTweetIdsFromStorage(): Promise<string[]> {
       rev: true,
     });
 
-    console.log(`[Storage] Retrieved ${tweetIds.length} saved tweet IDs`);
     return tweetIds as string[];
   } catch (error) {
     console.error("[Storage ERROR] Failed to get saved tweet IDs:", error);

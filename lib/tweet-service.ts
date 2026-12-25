@@ -113,13 +113,31 @@ export async function fetchTweetsWithCache(
   tweetIds: string[],
   { removeUnavailable = true }: FetchTweetsOptions = {}
 ): Promise<TweetData[]> {
-  const { results } = await fetchTweetBatch(tweetIds, removeUnavailable);
+  // Keep large feed reads in separate Redis pipelines.
+  const cachedTweets = await getCachedTweets(tweetIds);
+  const metadataBatch = await getTweetMetadataBatch(tweetIds);
+  const results = await hydrateTweets(
+    tweetIds,
+    cachedTweets,
+    metadataBatch,
+    removeUnavailable
+  );
   return results.filter((tweet) => tweet.content || tweet.restricted);
 }
 
 export async function fetchTweetsForExport(tweetIds: string[]) {
   // Keep every ID, including unavailable tweets, without removing them from storage.
-  const { results, metadataBatch } = await fetchTweetBatch(tweetIds, false);
+  const [cachedTweets, metadataBatch] = await Promise.all([
+    getCachedTweets(tweetIds),
+    getTweetMetadataBatch(tweetIds),
+  ]);
+
+  const results = await hydrateTweets(
+    tweetIds,
+    cachedTweets,
+    metadataBatch,
+    false
+  );
   return tweetIds.map((id, index) => ({
     content: results[index].content ?? null,
     id,
@@ -127,12 +145,12 @@ export async function fetchTweetsForExport(tweetIds: string[]) {
   }));
 }
 
-async function fetchTweetBatch(tweetIds: string[], removeUnavailable: boolean) {
-  const [cachedTweets, metadataBatch] = await Promise.all([
-    getCachedTweets(tweetIds),
-    getTweetMetadataBatch(tweetIds),
-  ]);
-
+async function hydrateTweets(
+  tweetIds: string[],
+  cachedTweets: (TweetData | null)[],
+  metadataBatch: (TweetMetadata | null)[],
+  removeUnavailable: boolean
+): Promise<TweetData[]> {
   const updates: Promise<void>[] = [];
   const results: TweetData[] = [];
   const contentFetches: Promise<FetchedContent>[] = [];
@@ -208,7 +226,7 @@ async function fetchTweetBatch(tweetIds: string[], removeUnavailable: boolean) {
     await Promise.all(updates);
   }
 
-  return { metadataBatch, results };
+  return results;
 }
 
 /**

@@ -4,9 +4,10 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireApiSecret } from "@/lib/api-auth";
+import { apiError, apiSuccess } from "@/lib/api-response";
 import { isValidTweetId } from "@/lib/tweet-parser";
 import {
   getTweetMetadata,
@@ -43,33 +44,26 @@ export async function DELETE(
 
     // Validate tweet ID format
     if (!isValidTweetId(tweetId)) {
-      return NextResponse.json(
-        { error: "Invalid tweet ID format" },
-        { status: 400 }
-      );
+      return apiError("Invalid tweet ID format", 400);
     }
 
     // Remove from storage
     const removed = await removeTweetFromStorage(tweetId);
 
     if (!removed) {
-      return NextResponse.json({ error: "Tweet not found" }, { status: 404 });
+      return apiError("Tweet not found", 404);
     }
 
     // Revalidate the home page
     revalidatePath("/");
 
-    return NextResponse.json({
+    return apiSuccess({
       message: "Tweet removed successfully",
-      success: true,
       tweetId,
     });
   } catch (error) {
     console.error("[API ERROR] Failed to delete tweet:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }
 
@@ -99,21 +93,16 @@ export async function PATCH(
 
     // Validate tweet ID format
     if (!isValidTweetId(tweetId)) {
-      return NextResponse.json(
-        { error: "Invalid tweet ID format" },
-        { status: 400 }
-      );
+      return apiError("Invalid tweet ID format", 400);
     }
 
     // Validate request body shape
     const parseResult = patchBodySchema.safeParse(rawBody);
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        {
-          error: "Must provide 'seen' (boolean) or 'saved' (boolean).",
-        },
-        { status: 400 }
+      return apiError(
+        "Must provide 'seen' (boolean) or 'saved' (boolean).",
+        400
       );
     }
 
@@ -139,7 +128,7 @@ export async function PATCH(
     }
 
     if (!found) {
-      return NextResponse.json({ error: "Tweet not found" }, { status: 404 });
+      return apiError("Tweet not found", 404);
     }
 
     // Fetch the final metadata to return the combined state
@@ -148,15 +137,11 @@ export async function PATCH(
     // Revalidate the home page
     revalidatePath("/");
 
-    return NextResponse.json({
+    return apiSuccess({
       metadata: updatedMetadata,
-      success: true,
     });
   } catch (error) {
     console.error("[API ERROR] Failed to update tweet:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }

@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest, NextResponse } from "next/server";
+import { type ApiErrorResponse, apiError } from "./api-response";
 
 /**
  * Timing-safe string comparison. Hashing first equalizes lengths so
@@ -28,20 +29,14 @@ function getBodySecret(body: unknown): string | null {
 export function requireApiSecret(
   request: NextRequest,
   body?: unknown
-): NextResponse | null {
+): NextResponse<ApiErrorResponse> | null {
   const apiSecret = process.env.TWEET_API_SECRET;
   if (!apiSecret) {
-    return NextResponse.json(
-      { error: "API secret not configured on server" },
-      { status: 500 }
-    );
+    return apiError("API secret not configured on server", 500);
   }
   const provided = request.headers.get("x-api-secret") ?? getBodySecret(body);
   if (!(provided && secretsMatch(provided, apiSecret))) {
-    return NextResponse.json(
-      { error: "Invalid or missing API secret" },
-      { status: 401 }
-    );
+    return apiError("Invalid or missing API secret", 401);
   }
   return null;
 }

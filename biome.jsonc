@@ -3,5 +3,36 @@
     "ultracite/biome/core",
     "ultracite/biome/react",
     "ultracite/biome/next"
-  ]
+  ],
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "react": {
+                "importNames": ["forwardRef"],
+                "message": "React 19 supports ref as a prop; do not use forwardRef."
+              }
+            },
+            "patterns": [
+              {
+                "group": ["@radix-ui/*"],
+                "message": "Use @base-ui/react primitives instead of Radix UI."
+              }
+            ]
+          }
+        },
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "filenameCases": ["kebab-case"],
+            "requireAscii": true,
+            "strictCase": true
+          }
+        }
+      }
+    }
+  }
 }

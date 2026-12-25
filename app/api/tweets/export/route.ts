@@ -3,8 +3,9 @@
  * GET - Download every tweet's stored metadata and content as JSON
  */
 
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { requireApiSecret } from "@/lib/api-auth";
+import { apiError, apiSuccess } from "@/lib/api-response";
 import { fetchTweetsWithCache, getAllTweetIds } from "@/lib/tweet-service";
 import { getTweetMetadataBatch } from "@/lib/tweet-storage";
 
@@ -35,7 +36,6 @@ export async function GET(request: NextRequest) {
     const doc = {
       count: allIds.length,
       exportedAt,
-      success: true,
       // Iterate allIds, not `tweets`: fetchTweetsWithCache drops tweets whose
       // content is unavailable, but their metadata still belongs in a backup.
       tweets: allIds.map((id) => ({
@@ -46,16 +46,13 @@ export async function GET(request: NextRequest) {
     };
 
     const yyyymmdd = exportedAt.slice(0, 10).replaceAll("-", "");
-    return NextResponse.json(doc, {
+    return apiSuccess(doc, {
       headers: {
         "Content-Disposition": `attachment; filename="tweets-export-${yyyymmdd}.json"`,
       },
     });
   } catch (error) {
     console.error("[API ERROR] Failed to export tweets:", error);
-    return NextResponse.json(
-      { error: "Internal server error", success: false },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }

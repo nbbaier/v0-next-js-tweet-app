@@ -5,8 +5,9 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { secretsMatch } from "@/lib/api-auth";
+import { apiError, apiSuccess } from "@/lib/api-response";
 import { cleanupOldTweets, getExpiredTweets } from "@/lib/tweet-cleanup";
 
 /**
@@ -49,20 +50,19 @@ export async function GET(request: NextRequest) {
     if (isPreview) {
       // Validate auth for preview
       if (!isAuthorized(request)) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return apiError("Unauthorized", 401);
       }
 
       const expiredTweets = await getExpiredTweets();
-      return NextResponse.json({
+      return apiSuccess({
         count: expiredTweets.length,
         expiredTweets,
-        success: true,
       });
     }
 
     // Validate authorization (allows both Vercel schedule and API secret)
     if (!isAuthorized(request)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiError("Unauthorized", 401);
     }
 
     // Execute cleanup
@@ -71,19 +71,10 @@ export async function GET(request: NextRequest) {
     // Revalidate the home page to reflect deleted tweets
     revalidatePath("/");
 
-    return NextResponse.json(
-      {
-        success: true,
-        ...result,
-      },
-      { status: 200 }
-    );
+    return apiSuccess({ ...result }, { status: 200 });
   } catch (error) {
     console.error("[API ERROR] Failed to cleanup tweets:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }
 
@@ -100,20 +91,19 @@ export async function DELETE(request: NextRequest) {
     if (isPreview) {
       // Validate auth for preview
       if (!isAuthorized(request)) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return apiError("Unauthorized", 401);
       }
 
       const expiredTweets = await getExpiredTweets();
-      return NextResponse.json({
+      return apiSuccess({
         count: expiredTweets.length,
         expiredTweets,
-        success: true,
       });
     }
 
     // Validate authorization
     if (!isAuthorized(request)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiError("Unauthorized", 401);
     }
 
     // Execute cleanup
@@ -122,18 +112,9 @@ export async function DELETE(request: NextRequest) {
     // Revalidate the home page to reflect deleted tweets
     revalidatePath("/");
 
-    return NextResponse.json(
-      {
-        success: true,
-        ...result,
-      },
-      { status: 200 }
-    );
+    return apiSuccess({ ...result }, { status: 200 });
   } catch (error) {
     console.error("[API ERROR] Failed to cleanup tweets:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }

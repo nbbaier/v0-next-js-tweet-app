@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "./ui/button";
 
-interface TweetWithActionsProps {
+export interface TweetWithActionsProps {
   content?: TweetType;
   onDelete?: (tweetId: string) => Promise<void>;
   onToggleSaved?: (
@@ -385,7 +385,7 @@ function TweetWithActionsComponent({
   );
 }
 
-function arePropsEqual(
+export function arePropsEqual(
   prevProps: TweetWithActionsProps,
   nextProps: TweetWithActionsProps
 ) {

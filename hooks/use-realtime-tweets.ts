@@ -23,6 +23,10 @@ export function useRealtimeTweets(
   const { enabled = true, onError, onConnected, onDisconnected } = options;
   const [tweets, setTweets] = useState<TweetData[]>(initialTweets);
 
+  // Each useRealtime() call below shares the single SSE connection owned by
+  // RealtimeProvider (components/providers.tsx) — they do not open extra
+  // connections. Connection status is provider-wide and retries automatically.
+
   // Tweet added handler
   const { status: statusAdded } = useRealtime<RealtimeEvents, "tweet.added">({
     channels: ["tweets"],

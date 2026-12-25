@@ -87,6 +87,25 @@ describe("fetchTweetsWithCache", () => {
     await expect(fetchTweetsWithCache(["gone"])).resolves.toEqual([]);
     expect(removeTweetFromStorage).toHaveBeenCalledExactlyOnceWith("gone");
   });
+
+  it("performs bulk cache and metadata lookups (2 calls total, not 2N)", async () => {
+    const ids = ["1", "2", "3", "4", "5"];
+    vi.mocked(getCachedTweets).mockResolvedValue(
+      ids.map((id) => ({
+        content: makeTweet(id),
+        id,
+        submittedAt: 1000,
+        submittedBy: ["someone"],
+      }))
+    );
+
+    const tweets = await fetchTweetsWithCache(ids);
+
+    expect(tweets).toHaveLength(5);
+    expect(getCachedTweets).toHaveBeenCalledExactlyOnceWith(ids);
+    expect(getTweetMetadataBatch).toHaveBeenCalledExactlyOnceWith(ids);
+    expect(fetchTweet).not.toHaveBeenCalled();
+  });
 });
 
 describe("addTweet", () => {

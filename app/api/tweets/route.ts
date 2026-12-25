@@ -5,9 +5,10 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireApiSecret } from "@/lib/api-auth";
+import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseTweetUrl } from "@/lib/tweet-parser";
 import { addTweet } from "@/lib/tweet-service";
 import { getTweetIdsFromStorage } from "@/lib/tweet-storage";
@@ -33,10 +34,7 @@ export async function POST(request: NextRequest) {
     const parseResult = postBodySchema.safeParse(rawBody);
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: "Invalid request body" },
-        { status: 400 }
-      );
+      return apiError("Invalid request body", 400);
     }
 
     const { url, submittedBy } = parseResult.data;
@@ -44,10 +42,7 @@ export async function POST(request: NextRequest) {
     // Parse tweet URL
     const parsed = parseTweetUrl(url);
     if (!parsed) {
-      return NextResponse.json(
-        { error: "Invalid tweet URL or ID format" },
-        { status: 400 }
-      );
+      return apiError("Invalid tweet URL or ID format", 400);
     }
 
     // Add to storage (will add new tweet or append poster to existing tweet)
@@ -56,20 +51,16 @@ export async function POST(request: NextRequest) {
     // Revalidate the home page to show new tweet
     revalidatePath("/");
 
-    return NextResponse.json(
+    return apiSuccess(
       {
         metadata,
-        success: true,
         tweetId: parsed.id,
       },
       { status: 201 }
     );
   } catch (error) {
     console.error("[API ERROR] Failed to add tweet:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }
 
@@ -86,16 +77,12 @@ export async function GET(request: NextRequest) {
 
     const tweetIds = await getTweetIdsFromStorage();
 
-    return NextResponse.json({
+    return apiSuccess({
       count: tweetIds.length,
-      success: true,
       tweetIds,
     });
   } catch (error) {
     console.error("[API ERROR] Failed to get tweets:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return apiError("Internal server error", 500);
   }
 }

@@ -95,6 +95,21 @@ Channel: `"tweets"` (global feed)
 2. Storage changes go in `lib/tweet-storage.ts`
 3. Emit realtime events via `lib/tweet-realtime.ts`
 
+**Wait for local dev server readiness**
+
+Start `pnpm dev --hostname 127.0.0.1 --port 39108` on a free port in a separate terminal. Before a smoke test, run this Bash block with the same port. It probes a static file without fetching tweets. Check the actual page or API separately after it succeeds.
+
+```bash
+(
+  for attempt in {1..100}; do
+    curl -fs --max-time 2 http://127.0.0.1:39108/icon.svg -o /dev/null && exit 0
+    sleep 0.1
+  done
+  echo "Dev server did not serve icon.svg" >&2
+  exit 1
+)
+```
+
 **Test API locally:**
 ```bash
 curl -X POST http://localhost:3000/api/tweets \

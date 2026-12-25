@@ -439,12 +439,6 @@ export function FilterableTweetFeed({
   // Use real-time tweets hook
   const { tweets, setTweets } = useRealtimeTweets(initialTweets, {
     enabled: true,
-    onConnected: () => {
-      console.log("[FilterableTweetFeed] Connected to real-time updates");
-    },
-    onDisconnected: () => {
-      console.log("[FilterableTweetFeed] Disconnected from real-time updates");
-    },
     onError: (error) => {
       console.error("[FilterableTweetFeed] Real-time error:", error);
     },

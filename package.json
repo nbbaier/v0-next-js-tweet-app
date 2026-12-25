@@ -10,7 +10,8 @@
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm run --parallel \"/^(check|typecheck|test)$/\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

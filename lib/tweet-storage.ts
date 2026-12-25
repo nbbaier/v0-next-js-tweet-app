@@ -284,7 +284,14 @@ export async function updateTweetSeen(
       seen,
     };
 
-    await redis.set(`${TWEET_METADATA_PREFIX}${tweetId}`, updatedMetadata);
+    const updated = await redis.set(
+      `${TWEET_METADATA_PREFIX}${tweetId}`,
+      updatedMetadata,
+      { xx: true }
+    );
+    if (!updated) {
+      return null;
+    }
     console.log(
       `[Storage] Updated seen status for tweet ${tweetId} to ${seen}`
     );
@@ -360,7 +367,14 @@ export async function updateTweetSaved(
       saved,
     };
 
-    await redis.set(`${TWEET_METADATA_PREFIX}${tweetId}`, updatedMetadata);
+    const updated = await redis.set(
+      `${TWEET_METADATA_PREFIX}${tweetId}`,
+      updatedMetadata,
+      { xx: true }
+    );
+    if (!updated) {
+      return null;
+    }
 
     if (saved) {
       // Add to saved sorted set

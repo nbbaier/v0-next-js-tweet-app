@@ -9,7 +9,7 @@
 | `pnpm start` | Production server |
 | `pnpm check` | Biome/Ultracite linting |
 | `pnpm fix` | Biome/Ultracite autofix |
-| `pnpm typecheck` | TypeScript type check (`tsc --noEmit`) |
+| `pnpm typecheck` | TypeScript type check (`tsrs --noEmit`) |
 | `pnpm test` | Run Vitest suites |
 | `pnpm verify` | Run check, typecheck and test in parallel locally |
 | `biome format --write .` | Format code |

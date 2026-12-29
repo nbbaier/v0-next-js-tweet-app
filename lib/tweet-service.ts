@@ -73,7 +73,8 @@ export async function getAllTweetIds(options?: ReadOptions): Promise<string[]> {
 
 export interface FetchTweetsOptions {
   /**
-   * Remove tweets that X reports as deleted or not found from storage.
+   * Remove tweets that X reports as deleted or not found from storage, unless
+   * they are saved or their metadata (and so their saved status) is missing.
    * Defaults to true; read-only callers (e.g. export) must pass false.
    */
   removeUnavailable?: boolean;
@@ -124,7 +125,10 @@ export async function fetchTweetsWithCache(
     metadataBatch,
     removeUnavailable
   );
-  return results.filter((tweet) => tweet.content || tweet.restricted);
+  // Saved tweets stay listed without content so they can still be managed.
+  return results.filter(
+    (tweet) => tweet.content || tweet.restricted || tweet.saved
+  );
 }
 
 export async function fetchTweetsForExport(tweetIds: string[]) {
@@ -194,9 +198,13 @@ async function hydrateTweets(
       };
       results.push(placeholder);
 
+      // Never remove a tweet that is saved, or that might be
+      const canRemove =
+        removeUnavailable && metadata !== null && !metadata.saved;
+
       // Schedule fetch
       contentFetches.push(
-        fetchTweetContent(id, removeUnavailable).catch((e): FetchedContent => {
+        fetchTweetContent(id, canRemove).catch((e): FetchedContent => {
           console.error(`Failed to fetch tweet ${id}`, e);
           return {};
         })

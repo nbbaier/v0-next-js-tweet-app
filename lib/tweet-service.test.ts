@@ -97,6 +97,31 @@ describe("fetchTweetsWithCache", () => {
     await expect(fetchTweetsWithCache(["gone"])).resolves.toEqual([]);
     expect(removeTweetFromStorage).toHaveBeenCalledExactlyOnceWith("gone");
   });
+
+  it.each([{ tombstone: true }, { notFound: true }] as const)(
+    "keeps a saved tweet in storage and in the feed when it is reported as %o",
+    async (result) => {
+      vi.mocked(getTweetMetadataBatch).mockResolvedValueOnce([
+        { ...makeMetadata("kept"), saved: true },
+      ]);
+      vi.mocked(fetchTweet).mockResolvedValue(result);
+
+      const tweets = await fetchTweetsWithCache(["kept"]);
+
+      expect(removeTweetFromStorage).not.toHaveBeenCalled();
+      expect(tweets).toMatchObject([
+        { content: undefined, id: "kept", saved: true },
+      ]);
+    }
+  );
+
+  it("doesn't remove an unavailable tweet when its saved status is unknown", async () => {
+    vi.mocked(getTweetMetadataBatch).mockResolvedValueOnce([null]);
+    vi.mocked(fetchTweet).mockResolvedValue({ notFound: true });
+
+    await expect(fetchTweetsWithCache(["unknown"])).resolves.toEqual([]);
+    expect(removeTweetFromStorage).not.toHaveBeenCalled();
+  });
 });
 
 describe("addTweet", () => {

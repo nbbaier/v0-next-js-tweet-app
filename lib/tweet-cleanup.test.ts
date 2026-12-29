@@ -54,7 +54,9 @@ describe("cleanupOldTweets", () => {
 
     const result = await cleanupOldTweets();
 
-    expect(mockGetMetadataBatch).toHaveBeenCalledWith(["111"]);
+    expect(mockGetMetadataBatch).toHaveBeenCalledWith(["111"], {
+      throwOnError: true,
+    });
     expect(mockRemoveTweet).toHaveBeenCalledWith("111");
     expect(result).toEqual({
       deletedCount: 1,
@@ -118,7 +120,7 @@ describe("cleanupOldTweets", () => {
     });
   });
 
-  it("skips every tweet with a warning when the bulk fetch falls back to all nulls", async () => {
+  it("skips every tweet with a warning when no metadata exists", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     mockGetTweetIds.mockResolvedValue(["901", "902", "903"]);
     mockGetMetadataBatch.mockResolvedValue([null, null, null]);
@@ -209,9 +211,10 @@ describe("getExpiredTweets", () => {
     expect(await getExpiredTweets()).toEqual([]);
   });
 
-  it("returns an empty array when storage throws", async () => {
+  it("propagates storage errors instead of reporting nothing to delete", async () => {
     mockGetTweetIds.mockRejectedValue(new Error("redis unavailable"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    expect(await getExpiredTweets()).toEqual([]);
+    await expect(getExpiredTweets()).rejects.toThrow("redis unavailable");
   });
 });

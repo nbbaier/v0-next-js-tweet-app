@@ -34,3 +34,31 @@ it("reads each export batch once and keeps missing entries aligned", async () =>
     ["tweet:meta:gone", "tweet:meta:saved"],
   ]);
 });
+
+it.each(["tweets:list", "tweets:saved", "tweet:meta:a", "tweet:a"])(
+  "returns 500 instead of a partial export when reading %s fails",
+  async (failingKey) => {
+    vi.stubEnv("TWEET_API_SECRET", "secret");
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const read = (value: unknown[]) => (key: string) =>
+      key === failingKey
+        ? Promise.reject(new Error("redis unavailable"))
+        : Promise.resolve(value);
+    redis.zrange.mockImplementation(read(["a"]));
+    redis.mget.mockImplementation(read([null]));
+
+    const response = await GET(
+      new NextRequest("http://localhost/api/tweets/export", {
+        headers: { "x-api-secret": "secret" },
+      })
+    );
+    vi.unstubAllEnvs();
+    error.mockRestore();
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("Content-Disposition")).toBeNull();
+    expect((await response.json()).success).toBe(false);
+  }
+);

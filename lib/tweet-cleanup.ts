@@ -33,7 +33,7 @@ export async function cleanupOldTweets(): Promise<CleanupResult> {
 
   try {
     // Get all tweet IDs from storage
-    const tweetIds = await getTweetIdsFromStorage();
+    const tweetIds = await getTweetIdsFromStorage({ throwOnError: true });
     console.log(`[Cleanup] Found ${tweetIds.length} tweets to check`);
 
     if (tweetIds.length === 0) {
@@ -45,7 +45,9 @@ export async function cleanupOldTweets(): Promise<CleanupResult> {
     const cutoffTime = now - RETENTION_PERIOD_MS;
 
     // Fetch all metadata in a single bulk request (reduces N Redis GETs to 1 MGET)
-    const metadataBatch = await getTweetMetadataBatch(tweetIds);
+    const metadataBatch = await getTweetMetadataBatch(tweetIds, {
+      throwOnError: true,
+    });
 
     // Select tweets older than retention period AND marked as seen AND not saved
     const toDelete: string[] = [];
@@ -114,12 +116,14 @@ export async function getExpiredTweets(): Promise<
   Array<{ id: string; submittedAt: number; ageInDays: number; seen: boolean }>
 > {
   try {
-    const tweetIds = await getTweetIdsFromStorage();
+    const tweetIds = await getTweetIdsFromStorage({ throwOnError: true });
     if (tweetIds.length === 0) {
       return [];
     }
 
-    const metadataBatch = await getTweetMetadataBatch(tweetIds);
+    const metadataBatch = await getTweetMetadataBatch(tweetIds, {
+      throwOnError: true,
+    });
     const now = Date.now();
     const cutoffTime = now - RETENTION_PERIOD_MS;
     const expiredTweets: Array<{
@@ -152,6 +156,6 @@ export async function getExpiredTweets(): Promise<
     return expiredTweets;
   } catch (error) {
     console.error("[Cleanup ERROR] Failed to get expired tweets:", error);
-    return [];
+    throw error;
   }
 }

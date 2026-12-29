@@ -4,11 +4,13 @@
 
 import { redis } from "./redis";
 import type { TweetData } from "./tweet-service";
+import type { ReadOptions } from "./tweet-storage";
 
 const CACHE_KEY_PREFIX = "tweet:";
 
 export async function getCachedTweets(
-  tweetIds: string[]
+  tweetIds: string[],
+  { throwOnError = false }: ReadOptions = {}
 ): Promise<(TweetData | null)[]> {
   if (tweetIds.length === 0) {
     return [];
@@ -22,6 +24,9 @@ export async function getCachedTweets(
     return cached;
   } catch (error) {
     console.error("[Cache ERROR] Failed to mget tweets:", error);
+    if (throwOnError) {
+      throw error;
+    }
     return new Array(tweetIds.length).fill(null);
   }
 }

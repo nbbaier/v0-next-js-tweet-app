@@ -12,6 +12,7 @@ import {
   getSavedTweetIdsFromStorage,
   getTweetIdsFromStorage,
   getTweetMetadataBatch,
+  type ReadOptions,
   removeTweetFromStorage,
   type TweetMetadata,
 } from "./tweet-storage";
@@ -59,12 +60,13 @@ function normalizeTweetContent(tweet: Tweet): Tweet {
 
 /**
  * IDs of every tweet in the collection: the feed (newest first) followed by
- * saved tweets no longer in the feed. Returns [] if storage is unavailable.
+ * saved tweets no longer in the feed. If storage is unavailable, failed reads
+ * count as empty unless `throwOnError` is set.
  */
-export async function getAllTweetIds(): Promise<string[]> {
+export async function getAllTweetIds(options?: ReadOptions): Promise<string[]> {
   const [feedIds, savedIds] = await Promise.all([
-    getTweetIdsFromStorage(),
-    getSavedTweetIdsFromStorage(),
+    getTweetIdsFromStorage(options),
+    getSavedTweetIdsFromStorage(options),
   ]);
   return [...new Set([...feedIds, ...savedIds])];
 }
@@ -127,9 +129,10 @@ export async function fetchTweetsWithCache(
 
 export async function fetchTweetsForExport(tweetIds: string[]) {
   // Keep every ID, including unavailable tweets, without removing them from storage.
+  // A failed Redis read must fail the export rather than leave gaps in it.
   const [cachedTweets, metadataBatch] = await Promise.all([
-    getCachedTweets(tweetIds),
-    getTweetMetadataBatch(tweetIds),
+    getCachedTweets(tweetIds, { throwOnError: true }),
+    getTweetMetadataBatch(tweetIds, { throwOnError: true }),
   ]);
 
   const results = await hydrateTweets(

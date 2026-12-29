@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
       return authError;
     }
 
-    const allIds = await getAllTweetIds();
+    const allIds = await getAllTweetIds({ throwOnError: true });
 
     const tweets = await fetchTweetsForExport(allIds);
 

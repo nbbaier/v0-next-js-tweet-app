@@ -104,11 +104,22 @@ export async function addTweetToStorage(
   }
 }
 
+export interface ReadOptions {
+  /**
+   * Rethrow Redis errors instead of falling back to empty results. Defaults to
+   * false so the feed still renders; set it where an empty result would be
+   * mistaken for real data (e.g. export and cleanup).
+   */
+  throwOnError?: boolean;
+}
+
 /**
  * Retrieves all tweet IDs from storage, ordered by submission time (newest first)
  * @returns Array of tweet IDs
  */
-export async function getTweetIdsFromStorage(): Promise<string[]> {
+export async function getTweetIdsFromStorage({
+  throwOnError = false,
+}: ReadOptions = {}): Promise<string[]> {
   try {
     // Get all tweet IDs from sorted set, newest first (reverse order)
     const tweetIds = await redis.zrange(TWEETS_LIST_KEY, 0, -1, {
@@ -118,6 +129,9 @@ export async function getTweetIdsFromStorage(): Promise<string[]> {
     return tweetIds as string[];
   } catch (error) {
     console.error("[Storage ERROR] Failed to get tweet IDs:", error);
+    if (throwOnError) {
+      throw error;
+    }
     return [];
   }
 }
@@ -201,7 +215,8 @@ export async function getTweetMetadata(
  * @returns Array of Metadata objects or null if not found
  */
 export async function getTweetMetadataBatch(
-  tweetIds: string[]
+  tweetIds: string[],
+  { throwOnError = false }: ReadOptions = {}
 ): Promise<(TweetMetadata | null)[]> {
   if (tweetIds.length === 0) {
     return [];
@@ -257,6 +272,9 @@ export async function getTweetMetadataBatch(
     return results;
   } catch (error) {
     console.error("[Storage ERROR] Failed to get metadata batch:", error);
+    if (throwOnError) {
+      throw error;
+    }
     return new Array(tweetIds.length).fill(null);
   }
 }
@@ -393,7 +411,9 @@ export async function updateTweetSaved(
  * Retrieves all saved tweet IDs from storage, ordered by save time (newest first)
  * @returns Array of saved tweet IDs
  */
-export async function getSavedTweetIdsFromStorage(): Promise<string[]> {
+export async function getSavedTweetIdsFromStorage({
+  throwOnError = false,
+}: ReadOptions = {}): Promise<string[]> {
   try {
     const tweetIds = await redis.zrange(TWEETS_SAVED_KEY, 0, -1, {
       rev: true,
@@ -402,6 +422,9 @@ export async function getSavedTweetIdsFromStorage(): Promise<string[]> {
     return tweetIds as string[];
   } catch (error) {
     console.error("[Storage ERROR] Failed to get saved tweet IDs:", error);
+    if (throwOnError) {
+      throw error;
+    }
     return [];
   }
 }

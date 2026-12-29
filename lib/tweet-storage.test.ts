@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/redis", () => ({
-  redis: { del: vi.fn(), zrem: vi.fn() },
+  redis: { del: vi.fn(), mget: vi.fn(), zrange: vi.fn(), zrem: vi.fn() },
 }));
 vi.mock("@/lib/tweet-realtime", () => ({ publishTweetEvent: vi.fn() }));
 
 import { redis } from "@/lib/redis";
 import { publishTweetEvent } from "@/lib/tweet-realtime";
-import { removeTweetFromStorage } from "@/lib/tweet-storage";
+import {
+  getSavedTweetIdsFromStorage,
+  getTweetIdsFromStorage,
+  getTweetMetadataBatch,
+  removeTweetFromStorage,
+} from "@/lib/tweet-storage";
 
 const TWEET_ID = "1234567890123456789";
 
@@ -39,5 +44,19 @@ describe("removeTweetFromStorage", () => {
 
     expect(redis.del).toHaveBeenCalledWith(`tweet:${TWEET_ID}`);
     expect(publishTweetEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("reads when Redis is unavailable", () => {
+  it("fall back to empty results by default, so the feed still renders", async () => {
+    vi.mocked(redis.zrange).mockRejectedValue(new Error("redis unavailable"));
+    vi.mocked(redis.mget).mockRejectedValue(new Error("redis unavailable"));
+
+    await expect(getTweetIdsFromStorage()).resolves.toEqual([]);
+    await expect(getSavedTweetIdsFromStorage()).resolves.toEqual([]);
+    await expect(getTweetMetadataBatch(["a", "b"])).resolves.toEqual([
+      null,
+      null,
+    ]);
   });
 });

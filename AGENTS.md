@@ -18,7 +18,7 @@ For quick lint feedback while editing, pass specific paths to `pnpm check` (for 
 
 ## Tech Stack
 
-- **Framework**: Next.js 16.x (App Router), React 19.x, TypeScript 6.x
+- **Framework**: Next.js 16.x (App Router), React 19.x, TypeScript 7.x
 - **Styling**: Tailwind CSS 4.x, Base UI, next-themes (dark mode)
 - **Database**: Upstash Redis (tweet storage + caching)
 - **Realtime**: Upstash Realtime with SSE

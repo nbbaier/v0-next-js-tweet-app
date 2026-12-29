@@ -17,7 +17,7 @@ A real-time collaborative tweet feed built with Next.js, featuring instant updat
 ## Tech Stack
 
 -  **Framework**: Next.js 16.x (App Router), React 19.x
--  **TypeScript**: 6.x (strict mode)
+-  **TypeScript**: 7.x (strict mode)
 -  **Styling**: Tailwind CSS 4.x, Base UI components
 -  **Database**: Upstash Redis (sorted sets)
 -  **Real-time**: Upstash Realtime (Server-Sent Events)
